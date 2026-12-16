@@ -1,14 +1,98 @@
 # Paytm Merchant Growth Hub
 Independent hackathon prototype. Not an official Paytm app, no Paytm systems, all data simulated.
 
-## Run on Windows (offline demo)
-Install Node.js LTS (22.13+), extract, then in PowerShell:
+## Run on Windows
 
-    npm install     # needs internet once
-    npm run dev     # or double-click run.bat
+### Prerequisites
 
-Open http://localhost:3001 (API at http://localhost:3001/api). No credentials needed. Data persists in data/hub.db. Reset: button in Paytm console.
-Production check: `npm run build` then `npm start`. Tests: `npm test`.
+- Windows 10 or Windows 11
+- Node.js LTS 22.13 or newer
+- npm, which is included with Node.js
+- Internet access for the first dependency installation
+
+### 1. Open the project
+
+Open PowerShell and move to the project folder:
+
+```powershell
+cd "C:\Users\<username>\Downloads\newdemo\paytm-merchant-growth-hub"
+```
+
+Replace the example path with the actual location of this project.
+
+### 2. Install dependencies
+
+Run this once, or again after `package.json` changes:
+
+```powershell
+npm install
+```
+
+### 3. Start the offline demo
+
+```powershell
+npm run dev
+```
+
+Wait until the terminal shows `offline mode: http://localhost:3001`.
+
+Then open:
+
+- Application: http://localhost:3001
+- API health check: http://localhost:3001/api/health
+- API base URL: http://localhost:3001/api
+
+No credentials are required. The offline database is stored at `data/hub.db`, and demo data persists between restarts.
+
+You can also start the demo by double-clicking `run.bat`. The batch file checks for Node.js, installs dependencies if `node_modules` is missing, and starts the server.
+
+Stop the server with `Ctrl+C` in the terminal.
+
+### 4. Reset the offline demo
+
+Open the **Paytm console** page in the application and select **Reset demo data**. The reset restores all merchants, transactions, settlements, and follow-up states.
+
+### 5. Run tests
+
+In a separate PowerShell window, from the project folder:
+
+```powershell
+npm test
+```
+
+### 6. Run the production build
+
+Build the React frontend:
+
+```powershell
+npm run build
+```
+
+Start the production server:
+
+```powershell
+npm start
+```
+
+Open http://localhost:3001. To stop the server, press `Ctrl+C`.
+
+### Troubleshooting
+
+- If port `3001` is already in use, set another port before starting:
+
+  ```powershell
+  $env:PORT=3002
+  npm run dev
+  ```
+
+- If dependencies become inconsistent, remove `node_modules` and reinstall:
+
+  ```powershell
+  Remove-Item -Recurse -Force node_modules
+  npm install
+  ```
+
+- If you see an Application Control policy error for a Rollup `.node` binary, keep `rollup` as `npm:@rollup/wasm-node@4.71.1` in `package.json` and run `npm install` again. The project uses the WebAssembly Rollup implementation to avoid native binary loading.
 
 ## Supabase cloud mode
 1. Create a project at supabase.com. In SQL Editor, run all of `supabase/schema.sql`.
