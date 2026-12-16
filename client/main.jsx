@@ -32,7 +32,7 @@ function App() {
     <header><h1>Merchant Growth Hub</h1><Load url="/health" v={v}>{h => <b>{h.mode === 'offline' ? 'Local Offline Demo Mode' : 'Supabase Cloud Mode'}</b>}</Load>
       <Load url="/merchants" v={v}>{l => <select aria-label="Merchant (demo selector, not a login)" value={m} onChange={e => { setM(e.target.value); setTx(null) }}>{l.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Load></header>
     <nav>{['Dashboard', 'Analytics', 'Transactions', 'Reconciliation', 'Rewards', 'Paytm console'].map(p => <button key={p} className={p === page ? 'on' : ''} onClick={() => go(p)}>{p}</button>)}</nav>
-    <main><p className="note">Independent hackathon prototype, not an official Paytm product. All data and rewards are simulated.</p>
+    <main>
       <p role="status">{msg}</p>
       {tx && <Detail key={tx.id} t={tx} />}
       {['Dashboard', 'Analytics'].includes(page) && <><div>{[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days']].map(([d, l]) => <button key={d} className={d === days ? 'on' : ''} onClick={() => setDays(d)}>{l}</button>)}</div>
