@@ -1,0 +1,27 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {openDb} from '../server/db.js';import {seed} from '../server/seed.js';import {createApp} from '../server/app.js';
+import {reconcile,totals} from '../server/logic.js';
+const t=(o={})=>({id:'a',amount_paise:10000,refund_paise:0,fee_paise:100,status:'success',created_at:'2020-01-01T00:00:00Z',...o});
+const s=(n,ref='x')=>({txn_id:'a',amount_paise:n,reference:ref});
+test('reconciliation rules',()=>{const st=(x,l)=>reconcile([x],l)[0].settlement_status;
+ assert.equal(st(t(),[s(9900)]),'reconciled');assert.equal(st(t(),[s(9000)]),'mismatch');assert.equal(st(t(),[]),'overdue');
+ assert.equal(st(t({created_at:new Date().toISOString()}),[]),'pending');assert.equal(st(t(),[s(9900,null)]),'missing_ref');
+ assert.equal(st(t(),[s(9900),s(9900)]),'duplicate');assert.equal(st(t({status:'failed'}),[]),'not_due')});
+test('refunds, failures and empty data',()=>{const x=totals(reconcile([t({refund_paise:4000}),t({id:'b',status:'failed'})],[]));
+ assert.deepEqual([x.gross,x.net,x.expected,x.failureRate],[10000,6000,5900,50]);assert.equal(totals([]).average,0)});
+test('API: filters, errors, persistence, CSV, reset',async()=>{const db=await openDb('offline',':memory:');await seed(db);
+ const srv=createApp(db).listen(0),base=`http://127.0.0.1:${srv.address().port}/api`;
+ const call=async(u,method='GET',body)=>{const r=await fetch(base+u,{method,headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)});const x=await r.text();return [r.status,x[0]==='{'?JSON.parse(x):x]};
+ try{
+  for(const u of ['/health','/dashboard?days=1','/analytics/payment-health','/recommendations','/engagement','/growth/overview','/reconciliation/summary'])assert.equal((await call(u))[0],200,u);
+  assert.equal((await call('/dashboard?days=2'))[0],400);assert.equal((await call('/transactions/nope'))[0],404);assert.equal((await call('/dashboard?merchant=zz'))[0],404);
+  assert.ok((await call('/transactions?status=failed'))[1].data.items.every(x=>x.status==='failed'));
+  const [,{data}]=await call('/reconciliation/issues'),id=data.find(x=>x.settlement_status==='mismatch').id,url='/reconciliation/issues/'+id;
+  assert.equal((await call(url,'PATCH',{status:'resolved'}))[0],400);
+  assert.equal((await call(url,'PATCH',{status:'resolved',note:'checked bank'}))[0],200);
+  const after=(await call('/transactions/'+id))[1].data;assert.equal(after.review,'resolved');assert.equal(after.settlement_status,'mismatch');
+  assert.equal((await call('/recommendations/rec-recon','PATCH',{status:'completed'}))[0],200);
+  assert.match((await call('/reports/transactions.csv'))[1],/^ref,/);
+  assert.equal((await call('/demo/reset','POST',{confirm:'RESET'}))[0],200);
+  assert.equal((await call('/transactions/'+id))[1].data.review,'open');
+ }finally{srv.close()}});
